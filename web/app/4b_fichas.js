@@ -60,7 +60,7 @@ function pintarFicha(f){
       <dt>Temporadas</dt><dd>${[...temps].sort().map(seasonLabel).map(esc).join("<br>")||"—"}</dd>
       <dt>Sesiones con lista</dt><dd>${conLista.length}${conLista.length?` <small>(última: ${esc(fmt(data.sessions[conLista[conLista.length-1]].date||conLista[conLista.length-1]))})</small>`:""}</dd>
       <dt>Cuotas</dt><dd>${pagos.length?`${pagos.length} ${pagos.length===1?"mes":"meses"} · ${pagos.reduce((a,x)=>a+x.a,0)} €<br><small>${pagos.map(x=>esc(shortMonth(x.m))+" "+x.a+" €").join(" · ")}</small>`:"—"}</dd>
-      <dt>Alta del Casal</dt><dd>${p.socia&&p.socia.casal?`Pagada (${Number(p.socia.casal.amount)||20} €${p.socia.casal.date?", "+esc(fmt(p.socia.casal.date)):""})`:"No consta"}</dd>
+      <dt>Alta del Casal</dt><dd>${p.socia&&p.socia.casal?`Pagada (${Number(p.socia.casal.amount)||20} €${p.socia.casal.date?", "+esc(fmt(p.socia.casal.date)):""})${off?"":mesAltaCasalSel(p)}`:"No consta"}</dd>
     </dl>`;
   const st=f.querySelector(".f-status"); const q=c=>f.querySelector(c);
   const tras=async()=>{ renderPersons(); renderRoster(); }; // renderPersons ya deja la ficha abierta
@@ -70,6 +70,10 @@ function pintarFicha(f){
     if(quitar){ socia._casal=socia[SOCIA_K]; delete socia[SOCIA_K]; } else { socia[SOCIA_K]=socia._casal||{amount:SOCIA_AMOUNT,date:todayISO()}; delete socia._casal; }   /* al volver a marcar, conserva la fecha del alta (no se cobra dos veces a Loli) */
     const hacer=async()=>{ e.target.disabled=true; await guardarPersona(pid,{socia},st); tras(); };
     if(quitar) confirmar(q(".f-estado"), `¿Quitar el alta del Casal de ${p.name}? Dejará de contar para Loli.`, "Sí, quitar", hacer, true); else hacer(); });
+  // mes en que el alta del Casal cuenta para Loli (por defecto, el día que se marcó; se puede pasar al mes anterior)
+  if(q(".f-mescasal")) q(".f-mescasal").addEventListener("change",async e=>{ const mes=e.target.value; const socia={...(p.socia||{})};
+    socia[SOCIA_K]={...socia[SOCIA_K], date:fechaAltaCasal(mes)}; e.target.disabled=true;
+    await guardarPersona(pid,{socia},st); tras(); });
   // al cerrar los datos se olvida la contraseña: cada vez que se abren se vuelve a pedir
   const cerrarDatos=(msg)=>{ f.dataset.datos=""; clauMem=""; fitxes=null; fitxesError=""; fitxesAviso=""; pintarFicha(f); if(msg){ const s2=f.querySelector(".f-status"); s2.textContent=msg; s2.className="status f-status ok"; } };
   if(q(".f-abrir")) q(".f-abrir").addEventListener("click",async()=>{ f.dataset.datos="1"; pintarFicha(f); if(fitxes===null && clauFichas()){ await cargarFitxes(); if(f.isConnected) pintarFicha(f); } });
@@ -90,3 +94,9 @@ function pintarFicha(f){
     }catch(err){ b.disabled=false; b.textContent="Guardar y cerrar"; st.textContent="No se ha guardado. "+textoError(err); st.className="status f-status err"; }
   });
 }
+
+// Alta del Casal: selector del mes en que cuenta para Loli (el mes pasado, el actual y el que tenga guardado)
+function fechaAltaCasal(mes){ const hoy=todayISO(); if(mes===hoy.slice(0,7)) return hoy; const [y,m]=mes.split("-").map(Number); return mes+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0"); }
+function mesAltaCasalSel(p){ const hoyM=todayISO().slice(0,7), [y,m]=hoyM.split("-").map(Number); const ant=new Date(y,m-2,1); const antM=ant.getFullYear()+"-"+String(ant.getMonth()+1).padStart(2,"0");
+  const actual=String(p.socia.casal.date||hoyM).slice(0,7); const meses=[...new Set([actual,antM,hoyM])].sort();
+  return `<br><label class="f-mescasal-l"><small>Cuenta para Loli en</small> <select class="f-mescasal" aria-label="Mes del alta del Casal">${meses.map(x=>`<option value="${x}" ${x===actual?"selected":""}>${esc(monthName(x))}</option>`).join("")}</select></label>`; }
