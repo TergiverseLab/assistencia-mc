@@ -7,10 +7,10 @@ let baseSes={id:null, present:[], others:[]};   // lo que había en la hoja cuan
 function sessionsOn(date){ return Object.keys(data.sessions).filter(k=>(data.sessions[k].date||k)===date).sort(); }
 function rosterFor(sid,date){
   const s=sid?data.sessions[sid]:null;
-  if(!s) return activePersons();
+  if(!s) return activePersons().filter(p=>enTallerEn(p,(date||todayISO()).slice(0,7)));
   const season=seasonOf(date.slice(0,7)); const grp=sesGroup(sid); const ids=new Set(s.present);
   Object.keys(data.sessions).forEach(k=>{ if(sesSeason(k)===season && sesGroup(k)===grp) data.sessions[k].present.forEach(pid=>ids.add(pid)); });
-  if(season===curSeasonKey()) activePersons().forEach(p=>ids.add(p.id));
+  if(season===curSeasonKey()) activePersons().filter(p=>enTallerEn(p,date.slice(0,7))).forEach(p=>ids.add(p.id));   // quien se dio de alta después no sale en listas anteriores
   return [...ids].map(id=>data.persons[id]||{id,name:id,active:false}).sort((a,b)=>a.name.localeCompare(b.name,"es"));
 }
 function renderRoster(){

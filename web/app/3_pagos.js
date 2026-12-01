@@ -6,7 +6,7 @@ let basePag = {month:null, rows:{}};
 // En pagos salen las activas y quien tenga pago ese mes aunque esté de baja. Un mes pasado cerrado: solo quien pagó.
 function payPersons(month){
   const rows=(data.pagos[month]||{rows:{}}).rows||{}; const thisM=todayISO().slice(0,7);
-  const ids = (month<thisM && isLocked(month)) ? new Set(Object.keys(rows)) : new Set(activePersons().map(p=>p.id).concat(Object.keys(rows)));
+  const ids = (month<thisM && isLocked(month)) ? new Set(Object.keys(rows)) : new Set(activePersons().filter(p=>enTallerEn(p,month)).map(p=>p.id).concat(Object.keys(rows)));   // quien entró después de ese mes no sale
   return [...ids].map(id=>data.persons[id]||{id,name:id,active:false}).sort((a,b)=>a.name.localeCompare(b.name,"es"));
 }
 function shiftMonth(n){ const [y,m]=curMonth.split("-").map(Number); const d=new Date(y,m-1+n,1); curMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderPagos(); }

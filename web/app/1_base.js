@@ -140,4 +140,6 @@ function desdeCuando(pid){
   const p=data.persons[pid]; if(p&&p.from&&(!min||p.from<min)) min=p.from;
   return min;
 }
+// ¿Estaba ya en el taller ese mes? (para no meter a nadie en listas y cuotas de meses anteriores a su alta)
+const enTallerEn = (p, ym) => { const d=desdeCuando(p.id); return !d || d<=ym; };
 const textoDesde = pid => { const m=desdeCuando(pid); return m ? `en el taller desde ${monthName(m)} (${seasonOf(m)})` : ""; };
