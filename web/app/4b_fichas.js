@@ -57,6 +57,7 @@ function pintarFicha(f){
     <span class="status f-status" aria-live="polite"></span>
     <h4>Historial</h4>
     <dl>
+      ${off?"":`<dt>En el taller desde</dt><dd>${mesDesdeSel(pid)}</dd>`}
       <dt>Temporadas</dt><dd>${[...temps].sort().map(seasonLabel).map(esc).join("<br>")||"—"}</dd>
       <dt>Sesiones con lista</dt><dd>${conLista.length}${conLista.length?` <small>(última: ${esc(fmt(data.sessions[conLista[conLista.length-1]].date||conLista[conLista.length-1]))})</small>`:""}</dd>
       <dt>Cuotas</dt><dd>${pagos.length?`${pagos.length} ${pagos.length===1?"mes":"meses"} · ${pagos.reduce((a,x)=>a+x.a,0)} €<br><small>${pagos.map(x=>esc(shortMonth(x.m))+" "+x.a+" €").join(" · ")}</small>`:"—"}</dd>
@@ -70,6 +71,8 @@ function pintarFicha(f){
     if(quitar){ socia._casal=socia[SOCIA_K]; delete socia[SOCIA_K]; } else { socia[SOCIA_K]=socia._casal||{amount:SOCIA_AMOUNT,date:todayISO()}; delete socia._casal; }   /* al volver a marcar, conserva la fecha del alta (no se cobra dos veces a Loli) */
     const hacer=async()=>{ e.target.disabled=true; await guardarPersona(pid,{socia},st); tras(); };
     if(quitar) confirmar(q(".f-estado"), `¿Quitar el alta del Casal de ${p.name}? Dejará de contar para Loli.`, "Sí, quitar", hacer, true); else hacer(); });
+  // desde qué mes está en el taller (lo que decide en qué listas y cuotas sale)
+  if(q(".f-desde")) q(".f-desde").addEventListener("change",async e=>{ e.target.disabled=true; await guardarPersona(pid,{from:e.target.value},st); tras(); });
   // mes en que el alta del Casal cuenta para Loli (por defecto, el día que se marcó; se puede pasar al mes anterior)
   if(q(".f-mescasal")) q(".f-mescasal").addEventListener("change",async e=>{ const mes=e.target.value; const socia={...(p.socia||{})};
     socia[SOCIA_K]={...socia[SOCIA_K], date:fechaAltaCasal(mes)}; e.target.disabled=true;
@@ -100,3 +103,8 @@ function fechaAltaCasal(mes){ const hoy=todayISO(); if(mes===hoy.slice(0,7)) ret
 function mesAltaCasalSel(p){ const hoyM=todayISO().slice(0,7), [y,m]=hoyM.split("-").map(Number); const ant=new Date(y,m-2,1); const antM=ant.getFullYear()+"-"+String(ant.getMonth()+1).padStart(2,"0");
   const actual=String(p.socia.casal.date||hoyM).slice(0,7); const meses=[...new Set([actual,antM,hoyM])].sort();
   return `<br><label class="f-mescasal-l"><small>Cuenta para Loli en</small> <select class="f-mescasal" aria-label="Mes del alta del Casal">${meses.map(x=>`<option value="${x}" ${x===actual?"selected":""}>${esc(monthName(x))}</option>`).join("")}</select></label>`; }
+
+// «En el taller desde»: los meses de la temporada en curso hasta hoy (julio y agosto fuera)
+function mesDesdeSel(pid){ const hoyM=todayISO().slice(0,7), act=desdeCuando(pid)||hoyM; const meses=new Set([act]);
+  let [y,m]=hoyM.split("-").map(Number); for(let i=0;i<12;i++){ const ym=y+"-"+String(m).padStart(2,"0"); if(seasonOf(ym)!==seasonOf(hoyM)) break; if(m!==7&&m!==8) meses.add(ym); m--; if(!m){ m=12; y--; } }
+  return `<select class="f-desde" aria-label="En el taller desde">${[...meses].sort().map(x=>`<option value="${x}" ${x===act?"selected":""}>${esc(monthName(x))}</option>`).join("")}</select>`; }
